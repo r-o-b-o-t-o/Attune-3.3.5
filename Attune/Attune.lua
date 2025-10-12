@@ -946,7 +946,7 @@ function Attune:OnEnableEnd()
 	if (Attune_DB.repWidget.point == nil) then Attune_DB.repWidget.point = nil; end
 ]]
 
-	if Attune_DB.showOtherChat then DEFAULT_CHAT_FRAME:AddMessage("|cffff00ff[Attune]|r "..Lang["Splash"]:gsub("##VERSION##", attunelocal_version)) end
+	--if Attune_DB.showOtherChat then DEFAULT_CHAT_FRAME:AddMessage("|cffff00ff[Attune]|r "..Lang["Splash"]:gsub("##VERSION##", attunelocal_version)) end
 
 
 	-- add new fields to toons data
@@ -997,7 +997,7 @@ function Attune:OnEnableEnd()
 	self:RegisterEvent("QUEST_DETAIL")
 	self:RegisterEvent("CHAT_MSG_SYSTEM") -- to detect if we're sending survey response to a player that logged out or something
 	self:RegisterEvent("PLAYER_GUILD_UPDATE") -- used to check for f.x. load so we get guildname setup asap. I guess also for when gkicked/gquit
-	self:RegisterEvent("ZONE_CHANGED_NEW_AREA")-- to complete attunements not registered when entering a zone
+	--self:RegisterEvent("ZONE_CHANGED_NEW_AREA")-- to complete attunements not registered when entering a zone
 
 
 	Attune_UpdateLogs()
@@ -1565,7 +1565,7 @@ function Attune:QUEST_TURNED_IN(event, arg1)
 								if a.FACTION == faction or a.FACTION == 'Both' then
 									--mark step as done
 									Attune_DB.toons[attunelocal_charKey].done[s.ID_ATTUNE .. "-" .. s.ID] = 1
-									--refreshNeeded = true¨
+									--refreshNeeded = true
 									if Attune_DB.playSounds then PlaySound("putdownring") end --putdownring
 									-- fetch attune name for chat message
 									if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["CompletedStep"]:gsub("##TYPE##", s.TYPE):gsub("##STEP##", Lang["Q1_"..s.ID_WOWHEAD]):gsub("##NAME##", a.NAME)) end
@@ -2021,127 +2021,126 @@ end
 -------------------------------------------------------------------------
 -- EVENT: Zone changed (complete attunements if needed)
 -------------------------------------------------------------------------
-function Attune:ZONE_CHANGED_NEW_AREA(event)
-	local zone = GetRealZoneText()
-	local faction = UnitFactionGroup("player")
-	local numRaidMembers = GetNumRaidMembers()
-	local instanceDifficulty = GetInstanceDifficulty()
-	--print("Zone changed to: "..zone.." - params: "..faction.."-"..numRaidMembers.."-"..instanceDifficulty)
-
-	if zone ~= nil and zone ~= "" then
-		for i,a in pairs(Attune_Data.attunes) do
-			--print("Checking "..a.NAME.." : "..a.ATTLOC.." - "..a.TYPE)
-			if (a.FACTION == faction or a.FACTION == "Both") and a.ATTLOC == zone then
-				if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
-					--print("Already attuned")
-					return -- already attuned, abandon
-				end
-				if numRaidMembers > 0 and a.TYPE == "Raid" then
-					-- give full attune to raid if not already attuned
-					-- find End step, complete it and do recurse check as per usual
-					for n,s in pairs(Attune_Data.steps) do
-						if s.ID_ATTUNE == a.ID and s.TYPE == "End" then
-							
-							--mark step as done
-							Attune_DB.toons[attunelocal_charKey].done[s.ID_ATTUNE .. "-" .. s.ID] = 1
-							--refreshNeeded = true
-							--if Attune_DB.playSounds then PlaySound("putdownring") end --putdownring
-							-- fetch attune name for chat message
-							--if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["CompletedStep"]:gsub("##TYPE##", s.TYPE):gsub("##STEP##", Lang["I_"..s.ID_WOWHEAD]):gsub("##NAME##", a.NAME)) end
-							Attune_SendPushInfo("TOON")
-							Attune_SendPushInfo(s.ID_ATTUNE .. "-" .. s.ID)
-							
-							if Attune_CheckIfPreviousDone(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS) == false then
-								Attune_recursePreviousSteps(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS)
-							end
-							
-							Attune_CheckComplete(false)
-							if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
-								if Attune_DB.playSounds then PlaySound("AuctionWindowClose") end-- AuctionWindowClose
-								if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["AttuneComplete"]:gsub("##NAME##", a.NAME)) end
-								if Attune_DB.announceAttuneCompleted and attunelocal_myguild ~= "" then SendChatMessage("[Attune] "..Lang["AttuneCompleteGuild"]:gsub("##NAME##", a.NAME), "GUILD") end
-								Attune_CheckComplete(true, true) -- ensure f.x. BT updated
-							end
-							Attune_SendPushInfo("OVER")
-
-							break -- we found it
-						end
-					end
-					return
-
-				elseif instanceDifficulty > 1 and a.TYPE == "Heroic" then
-					-- We're in heroic 
-					-- find End step, complete it and do recurse check as per usual
-					for n,s in pairs(Attune_Data.steps) do
-						if s.ID_ATTUNE == a.ID and s.TYPE == "End" then
-							
-							--mark step as done
-							Attune_DB.toons[attunelocal_charKey].done[s.ID_ATTUNE .. "-" .. s.ID] = 1
-							--refreshNeeded = true
-							--if Attune_DB.playSounds then PlaySound("putdownring") end --putdownring
-							-- fetch attune name for chat message
-							--if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["CompletedStep"]:gsub("##TYPE##", s.TYPE):gsub("##STEP##", Lang["I_"..s.ID_WOWHEAD]):gsub("##NAME##", a.NAME)) end
-							Attune_SendPushInfo("TOON")
-							Attune_SendPushInfo(s.ID_ATTUNE .. "-" .. s.ID)
-							
-							if Attune_CheckIfPreviousDone(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS) == false then
-								Attune_recursePreviousSteps(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS)
-							end
-							
-							Attune_CheckComplete(false)
-							if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
-								if Attune_DB.playSounds then PlaySound("AuctionWindowClose") end-- AuctionWindowClose
-								if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["AttuneComplete"]:gsub("##NAME##", a.NAME)) end
-								if Attune_DB.announceAttuneCompleted and attunelocal_myguild ~= "" then SendChatMessage("[Attune] "..Lang["AttuneCompleteGuild"]:gsub("##NAME##", a.NAME), "GUILD") end
-								Attune_CheckComplete(true, true) -- ensure f.x. BT updated
-							end
-							Attune_SendPushInfo("OVER")
-
-							break -- we found it
-						end
-					end
-					return
-
-				elseif a.TYPE == "Dungeon" then
-					--print("Found Dungeon tag")
-					-- Only 1 attune has dungeon (BM), get attuned my man
-					-- find End step, complete it and do recurse check as per usual
-					for n,s in pairs(Attune_Data.steps) do
-						if s.ID_ATTUNE == a.ID and s.TYPE == "End" then
-							
-							--mark step as done
-							Attune_DB.toons[attunelocal_charKey].done[s.ID_ATTUNE .. "-" .. s.ID] = 1
-							--refreshNeeded = true
-							--if Attune_DB.playSounds then PlaySound("putdownring") end --putdownring
-							-- fetch attune name for chat message
-							--if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["CompletedStep"]:gsub("##TYPE##", s.TYPE):gsub("##STEP##", Lang["I_"..s.ID_WOWHEAD]):gsub("##NAME##", a.NAME)) end
-							Attune_SendPushInfo("TOON")
-							Attune_SendPushInfo(s.ID_ATTUNE .. "-" .. s.ID)
-							
-							if Attune_CheckIfPreviousDone(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS) == false then
-								Attune_recursePreviousSteps(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS)
-							end
-							
-							Attune_CheckComplete(false)
-							if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
-								if Attune_DB.playSounds then PlaySound("AuctionWindowClose") end-- AuctionWindowClose
-								if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["AttuneComplete"]:gsub("##NAME##", a.NAME)) end
-								if Attune_DB.announceAttuneCompleted and attunelocal_myguild ~= "" then SendChatMessage("[Attune] "..Lang["AttuneCompleteGuild"]:gsub("##NAME##", a.NAME), "GUILD") end
-								Attune_CheckComplete(true, true) -- ensure f.x. BT updated
-							end
-							Attune_SendPushInfo("OVER")
-
-							break -- we found it
-						end
-					end
-					return
-
-				end
-			end
-		end
-	end
-
-end
+-- function Attune:ZONE_CHANGED_NEW_AREA(event)
+-- 	local zone = GetRealZoneText()
+-- 	local faction = UnitFactionGroup("player")
+-- 	local numRaidMembers = GetNumRaidMembers()
+-- 	local instanceDifficulty = GetInstanceDifficulty()
+-- 	--print("Zone changed to: "..zone.." - params: "..faction.."-"..numRaidMembers.."-"..instanceDifficulty)
+-- 
+-- 	if zone ~= nil and zone ~= "" then
+-- 		for i,a in pairs(Attune_Data.attunes) do
+-- 			--print("Checking "..a.NAME.." : "..a.ATTLOC.." - "..a.TYPE)
+-- 			if (a.FACTION == faction or a.FACTION == "Both") and a.ATTLOC == zone then
+-- 				if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
+-- 					--print("Already attuned")
+-- 					return -- already attuned, abandon
+-- 				end
+-- 				if numRaidMembers > 0 and a.TYPE == "Raid" then
+-- 					-- give full attune to raid if not already attuned
+-- 					-- find End step, complete it and do recurse check as per usual
+-- 					for n,s in pairs(Attune_Data.steps) do
+-- 						if s.ID_ATTUNE == a.ID and s.TYPE == "End" then
+-- 							
+-- 							--mark step as done
+-- 							Attune_DB.toons[attunelocal_charKey].done[s.ID_ATTUNE .. "-" .. s.ID] = 1
+-- 							--refreshNeeded = true
+-- 							--if Attune_DB.playSounds then PlaySound("putdownring") end --putdownring
+-- 							-- fetch attune name for chat message
+-- 							--if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["CompletedStep"]:gsub("##TYPE##", s.TYPE):gsub("##STEP##", Lang["I_"..s.ID_WOWHEAD]):gsub("##NAME##", a.NAME)) end
+-- 							Attune_SendPushInfo("TOON")
+-- 							Attune_SendPushInfo(s.ID_ATTUNE .. "-" .. s.ID)
+-- 							
+-- 							if Attune_CheckIfPreviousDone(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS) == false then
+-- 								Attune_recursePreviousSteps(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS)
+-- 							end
+-- 							
+-- 							Attune_CheckComplete(false)
+-- 							if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
+-- 								if Attune_DB.playSounds then PlaySound("AuctionWindowClose") end-- AuctionWindowClose
+-- 								if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["AttuneComplete"]:gsub("##NAME##", a.NAME)) end
+-- 								if Attune_DB.announceAttuneCompleted and attunelocal_myguild ~= "" then SendChatMessage("[Attune] "..Lang["AttuneCompleteGuild"]:gsub("##NAME##", a.NAME), "GUILD") end
+-- 								Attune_CheckComplete(true, true) -- ensure f.x. BT updated
+-- 							end
+-- 							Attune_SendPushInfo("OVER")
+-- 
+-- 							break -- we found it
+-- 						end
+-- 					end
+-- 					return
+-- 
+-- 				elseif instanceDifficulty > 1 and a.TYPE == "Heroic" then
+-- 					-- We're in heroic 
+-- 					-- find End step, complete it and do recurse check as per usual
+-- 					for n,s in pairs(Attune_Data.steps) do
+-- 						if s.ID_ATTUNE == a.ID and s.TYPE == "End" then
+-- 							
+-- 							--mark step as done
+-- 							Attune_DB.toons[attunelocal_charKey].done[s.ID_ATTUNE .. "-" .. s.ID] = 1
+-- 							--refreshNeeded = true
+-- 							--if Attune_DB.playSounds then PlaySound("putdownring") end --putdownring
+-- 							-- fetch attune name for chat message
+-- 							--if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["CompletedStep"]:gsub("##TYPE##", s.TYPE):gsub("##STEP##", Lang["I_"..s.ID_WOWHEAD]):gsub("##NAME##", a.NAME)) end
+-- 							Attune_SendPushInfo("TOON")
+-- 							Attune_SendPushInfo(s.ID_ATTUNE .. "-" .. s.ID)
+-- 							
+-- 							if Attune_CheckIfPreviousDone(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS) == false then
+-- 								Attune_recursePreviousSteps(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS)
+-- 							end
+-- 							
+-- 							Attune_CheckComplete(false)
+-- 							if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
+-- 								if Attune_DB.playSounds then PlaySound("AuctionWindowClose") end-- AuctionWindowClose
+-- 								if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["AttuneComplete"]:gsub("##NAME##", a.NAME)) end
+-- 								if Attune_DB.announceAttuneCompleted and attunelocal_myguild ~= "" then SendChatMessage("[Attune] "..Lang["AttuneCompleteGuild"]:gsub("##NAME##", a.NAME), "GUILD") end
+-- 								Attune_CheckComplete(true, true) -- ensure f.x. BT updated
+-- 							end
+-- 							Attune_SendPushInfo("OVER")
+-- 
+-- 							break -- we found it
+-- 						end
+-- 					end
+-- 					return
+-- 
+-- 				elseif a.TYPE == "Dungeon" then
+-- 					--print("Found Dungeon tag")
+-- 					-- Only 1 attune has dungeon (BM), get attuned my man
+-- 					-- find End step, complete it and do recurse check as per usual
+-- 					for n,s in pairs(Attune_Data.steps) do
+-- 						if s.ID_ATTUNE == a.ID and s.TYPE == "End" then
+-- 							
+-- 							--mark step as done
+-- 							Attune_DB.toons[attunelocal_charKey].done[s.ID_ATTUNE .. "-" .. s.ID] = 1
+-- 							--refreshNeeded = true
+-- 							--if Attune_DB.playSounds then PlaySound("putdownring") end --putdownring
+-- 							-- fetch attune name for chat message
+-- 							--if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["CompletedStep"]:gsub("##TYPE##", s.TYPE):gsub("##STEP##", Lang["I_"..s.ID_WOWHEAD]):gsub("##NAME##", a.NAME)) end
+-- 							Attune_SendPushInfo("TOON")
+-- 							Attune_SendPushInfo(s.ID_ATTUNE .. "-" .. s.ID)
+-- 							
+-- 							if Attune_CheckIfPreviousDone(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS) == false then
+-- 								Attune_recursePreviousSteps(attunelocal_charKey, s.ID_ATTUNE, s.FOLLOWS)
+-- 							end
+-- 							
+-- 							Attune_CheckComplete(false)
+-- 							if Attune_DB.toons[attunelocal_charKey].attuned[a.ID] >= 100 then
+-- 								if Attune_DB.playSounds then PlaySound("AuctionWindowClose") end-- AuctionWindowClose
+-- 								if Attune_DB.showStepReached then print("|cffff00ff[Attune]|r "..Lang["AttuneComplete"]:gsub("##NAME##", a.NAME)) end
+-- 								if Attune_DB.announceAttuneCompleted and attunelocal_myguild ~= "" then SendChatMessage("[Attune] "..Lang["AttuneCompleteGuild"]:gsub("##NAME##", a.NAME), "GUILD") end
+-- 								Attune_CheckComplete(true, true) -- ensure f.x. BT updated
+-- 							end
+-- 							Attune_SendPushInfo("OVER")
+-- 
+-- 							break -- we found it
+-- 						end
+-- 					end
+-- 					return
+-- 
+-- 				end
+-- 			end
+-- 		end
+-- 	end
+-- end
 
 
 function Attune:QUEST_QUERY_COMPLETE(event)
@@ -2444,7 +2443,7 @@ function Attune_CheckComplete(newComplete, checkAllAttunes)
 	if att.done["107-20"] and att.attuned["107"] ~= 100 	then att.done["107-30"] = 1; 	Attune_SendPushInfo("107-30"); 	att.attuned["107"] = 100; attunesToCheck["107"]=true; Attune_UpdateTreeGroup("107"); newComplete = true;  end	-- Lower City
 	if att.done["108-20"] and att.attuned["108"] ~= 100 	then att.done["108-30"] = 1; 	Attune_SendPushInfo("108-30"); 	att.attuned["108"] = 100; attunesToCheck["108"]=true; Attune_UpdateTreeGroup("108"); newComplete = true;  end	-- Shatar
 	if att.done["109-20"] and att.attuned["109"] ~= 100 	then att.done["109-30"] = 1; 	Attune_SendPushInfo("109-30"); 	att.attuned["109"] = 100; attunesToCheck["109"]=true; Attune_UpdateTreeGroup("109"); newComplete = true;  end	-- CoT
-	if att.done["110-60"] and att.attuned["110"] ~= 100 	then att.done["110-70"] = 1; 	Attune_SendPushInfo("110-70"); 	att.attuned["110"] = 100; attunesToCheck["110"]=true; Attune_UpdateTreeGroup("110"); newComplete = true;  end	-- MgT
+	if att.done["110-70"] and att.attuned["110"] ~= 100 	then att.done["110-80"] = 1; 	Attune_SendPushInfo("110-80"); 	att.attuned["110"] = 100; attunesToCheck["110"]=true; Attune_UpdateTreeGroup("110"); newComplete = true;  end	-- MgT
 
 	if att.done["115-185"] and att.attuned["115"] ~= 100 	then att.done["115-190"] = 1; 	Attune_SendPushInfo("115-190"); 	att.attuned["115"] = 100; attunesToCheck["115"]=true; Attune_UpdateTreeGroup("115"); newComplete = true;  end	-- Kara
 	if att.done["116-230"] and att.attuned["116"] ~= 100 	then att.done["116-240"] = 1; att.done["116-235"] = 1;	Attune_SendPushInfo("116-240"); 	att.attuned["116"] = 100; attunesToCheck["116"]=true; Attune_UpdateTreeGroup("116"); newComplete = true;  end	-- Nightbane Horde
@@ -2459,6 +2458,17 @@ function Attune_CheckComplete(newComplete, checkAllAttunes)
 
 	if att.done["250-110"] and att.attuned["250"] ~= 100 	then att.done["250-120"] = 1; 	Attune_SendPushInfo("250-120"); 	att.attuned["250"] = 100; attunesToCheck["250"]=true; Attune_UpdateTreeGroup("250"); newComplete = true;  end	-- Ogrila
 	if att.done["260-110"] and att.attuned["260"] ~= 100 	then att.done["260-120"] = 1; 	Attune_SendPushInfo("260-120"); 	att.attuned["260"] = 100; attunesToCheck["260"]=true; Attune_UpdateTreeGroup("260"); newComplete = true;  end	-- Netherwing
+
+	-- WOTLK
+	if att.done["300-290"] and att.attuned["300"] ~= 100	then att.done["300-300"] = 1;	Attune_SendPushInfo("300-300");		att.attuned["300"] = 100; attunesToCheck["300"]=true; Attune_UpdateTreeGroup("300"); newComplete = true;  end	-- Wrathgate Horde
+	if att.done["310-400"] and att.attuned["310"] ~= 100	then att.done["310-410"] = 1;	Attune_SendPushInfo("310-410");		att.attuned["310"] = 100; attunesToCheck["310"]=true; Attune_UpdateTreeGroup("310"); newComplete = true;  end	-- Wrathgate Alliance
+
+	if att.done["330-380"] and att.attuned["330"] ~= 100	then att.done["330-390"] = 1;	Attune_SendPushInfo("330-390");		att.attuned["330"] = 100; attunesToCheck["330"]=true; Attune_UpdateTreeGroup("330"); newComplete = true;  end	-- Sons of Hodir
+	if att.done["340-140"] and att.attuned["340"] ~= 100	then att.done["340-150"] = 1;	Attune_SendPushInfo("340-150");		att.attuned["340"] = 100; attunesToCheck["340"]=true; Attune_UpdateTreeGroup("340"); newComplete = true;  end	-- Ebon Blade Horde
+	if att.done["350-140"] and att.attuned["350"] ~= 100	then att.done["350-150"] = 1;	Attune_SendPushInfo("350-150");		att.attuned["350"] = 100; attunesToCheck["350"]=true; Attune_UpdateTreeGroup("350"); newComplete = true;  end	-- Ebon Blade Alliance
+
+	if att.done["360-55"] and att.attuned["360"] ~= 100		then att.done["360-60"] = 1;	Attune_SendPushInfo("360-60");		att.attuned["360"] = 100; attunesToCheck["360"]=true; Attune_UpdateTreeGroup("360"); newComplete = true;  end	-- Eye of Eternity (10)
+	if att.done["370-50"] and att.attuned["370"] ~= 100		then att.done["370-60"] = 1;	Attune_SendPushInfo("370-60");		att.attuned["370"] = 100; attunesToCheck["370"]=true; Attune_UpdateTreeGroup("370"); newComplete = true;  end	-- Eye of Eternity (25)
 
 	if newComplete then 
 		--print("New Attune Found. List of Attunes to Deep check: ")
